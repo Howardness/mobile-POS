@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHILLSTOP — Point of Sale</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --card: #181c26;
+    --border: #232838;
+    --accent: #7c5cfc;
+    --accent2: #fc5c7d;
+    --accent3: #43e97b;
+    --text: #f0f2ff;
+    --muted: #6b7280;
+    --tag: #1e2233;
+    --danger: #fc5c7d;
+    --success: #43e97b;
+    --warn: #fbbf24;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.6rem; letter-spacing: -1px; }
+  .logo span.c1 { color: var(--accent); }
+  .logo span.c2 { color: var(--accent2); }
+  .logo-sub { font-size: .65rem; font-weight: 500; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-top: -4px; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .hbtn {
+    padding: 7px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: .82rem; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-weight: 500; transition: all .2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .hbtn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* LAYOUT */
+  .pos-layout { display: grid; grid-template-columns: 1fr 380px; height: calc(100vh - 57px); }
+
+  /* LEFT — MENU */
+  .menu-panel { overflow-y: auto; padding: 20px; background: var(--bg); }
+  .menu-panel::-webkit-scrollbar { width: 4px; }
+  .menu-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .cat-tab {
+    padding: 7px 16px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); font-size: .8rem; cursor: pointer;
+    font-weight: 500; transition: all .2s; white-space: nowrap;
+  }
+  .cat-tab.active, .cat-tab:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .section-label {
+    font-family: 'Syne', sans-serif; font-size: .7rem; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after { content:''; flex: 1; height: 1px; background: var(--border); }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; margin-bottom: 28px; }
+
+  .item-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; cursor: pointer; transition: all .2s; position: relative; overflow: hidden;
+  }
+  .item-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,92,252,.18); }
+  .item-card.out-of-stock { opacity: .45; pointer-events: none; }
+  .item-card .glow {
+    position: absolute; top: 0; right: 0; width: 60px; height: 60px;
+    border-radius: 50%; filter: blur(30px); opacity: .25; pointer-events: none;
+  }
+  .item-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; margin-bottom: 4px; line-height: 1.3; }
+  .item-meta { font-size: .72rem; color: var(--muted); margin-bottom: 10px; }
+  .item-footer { display: flex; align-items: center; justify-content: space-between; }
+  .item-price { font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+  .item-per { font-size: .7rem; color: var(--muted); }
+  .item-stock-badge {
+    font-size: .67rem; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+    letter-spacing: .5px;
+  }
+  .badge-ok { background: rgba(67,233,123,.12); color: var(--success); }
+  .badge-low { background: rgba(251,191,36,.12); color: var(--warn); }
+  .badge-out { background: rgba(252,92,125,.12); color: var(--danger); }
+  .add-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: none;
+    background: var(--accent); color: #fff; font-size: 1.2rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all .15s;
+  }
+  .add-btn:hover { background: #9b7fff; transform: scale(1.1); }
+  .icon-btn {
+    width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); font-size: .75rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all .15s;
+    padding: 0;
+  }
+  .icon-btn.edit-btn:hover { border-color: var(--accent); background: rgba(124,92,252,.15); }
+  .icon-btn.del-btn:hover  { border-color: var(--danger); background: rgba(252,92,125,.15); }
+
+  /* RIGHT — CART */
+  .cart-panel {
+    background: var(--surface); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .cart-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
+  .cart-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+  .cart-count { font-size: .72rem; background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 999px; font-family: 'Inter', sans-serif; }
+  .cart-items { flex: 1; overflow-y: auto; padding: 14px 16px; }
+  .cart-items::-webkit-scrollbar { width: 3px; }
+  .cart-items::-webkit-scrollbar-thumb { background: var(--border); }
+  .cart-empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: .9rem; }
+  .cart-empty .big { font-size: 3rem; margin-bottom: 10px; }
+
+  .cart-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .ci-info { flex: 1; min-width: 0; }
+  .ci-name { font-size: .85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-unit { font-size: .72rem; color: var(--muted); }
+  .ci-ctrl { display: flex; align-items: center; gap: 6px; }
+  .qty-btn {
+    width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: .95rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all .15s;
+  }
+  .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .qty-btn.del:hover { border-color: var(--danger); color: var(--danger); }
+  .qty-num { font-size: .9rem; font-weight: 700; min-width: 22px; text-align: center; }
+  .ci-total { font-size: .9rem; font-weight: 700; color: var(--accent); min-width: 60px; text-align: right; }
+
+  .cart-footer { padding: 16px; border-top: 1px solid var(--border); }
+  .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: .85rem; color: var(--muted); }
+  .summary-row.total { font-size: 1.15rem; font-weight: 800; color: var(--text); font-family: 'Syne', sans-serif; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .checkout-btn {
+    width: 100%; margin-top: 14px; padding: 15px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+    cursor: pointer; letter-spacing: .5px; transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .checkout-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,92,252,.4); }
+  .checkout-btn:disabled { opacity: .4; pointer-events: none; }
+  .clear-btn {
+    width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    font-size: .82rem; cursor: pointer; transition: all .2s; font-family: 'Inter', sans-serif;
+  }
+  .clear-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* MODALS */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 28px; width: 90%; max-width: 460px; transform: translateY(20px);
+    transition: transform .25s; max-height: 90vh; overflow-y: auto;
+  }
+  .overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; margin-bottom: 6px; }
+  .modal-sub { font-size: .82rem; color: var(--muted); margin-bottom: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: .78rem; color: var(--muted); margin-bottom: 6px; display: block; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; }
+  .form-input {
+    width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: .9rem; font-family: 'Inter', sans-serif;
+    outline: none; transition: border-color .2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .mbtn {
+    flex: 1; padding: 12px; border-radius: 10px; font-size: .9rem; font-weight: 600;
+    cursor: pointer; border: none; font-family: 'Inter', sans-serif; transition: all .2s;
+  }
+  .mbtn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .mbtn.primary:hover { opacity: .9; }
+  .mbtn.secondary { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+  .mbtn.secondary:hover { color: var(--text); border-color: var(--text); }
+
+  /* STOCK/PRICE SETTINGS */
+  .settings-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .si-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .si-name { font-size: .88rem; font-weight: 600; }
+  .si-row { display: flex; gap: 10px; }
+  .si-field { flex: 1; }
+  .si-field label { font-size: .7rem; color: var(--muted); margin-bottom: 4px; display: block; text-transform: uppercase; letter-spacing: .5px; }
+  .si-field input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: .85rem; font-family: 'Inter', sans-serif; outline: none; }
+  .si-field input:focus { border-color: var(--accent); }
+
+  /* RECEIPT */
+  .receipt-wrap { font-size: .85rem; }
+  .receipt-header { text-align: center; margin-bottom: 16px; }
+  .receipt-header h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; }
+  .receipt-header p { color: var(--muted); font-size: .75rem; }
+  .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  .receipt-table th { font-size: .72rem; color: var(--muted); text-align: left; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .receipt-table td { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: .82rem; }
+  .receipt-table td:last-child { text-align: right; font-weight: 600; }
+  .receipt-total { display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem; font-family: 'Syne', sans-serif; margin-top: 10px; }
+  .receipt-footer { text-align: center; color: var(--muted); font-size: .72rem; margin-top: 16px; }
+
+  /* DASHBOARD */
+  .dash-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .dash-card {
+    border-radius: 14px; padding: 16px; border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .dash-card .dc-label { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .dash-card .dc-val { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; }
+  .dash-card .dc-sub { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .dash-card.income { background: rgba(67,233,123,.08); border-color: rgba(67,233,123,.25); }
+  .dash-card.income .dc-val { color: var(--success); }
+  .dash-card.expense { background: rgba(252,92,125,.08); border-color: rgba(252,92,125,.25); }
+  .dash-card.expense .dc-val { color: var(--danger); }
+  .dash-card.profit { background: rgba(124,92,252,.08); border-color: rgba(124,92,252,.25); }
+  .dash-card.profit .dc-val { color: var(--accent); }
+  .exp-list { max-height: 240px; overflow-y: auto; margin-bottom: 12px; }
+  .exp-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; border-radius: 10px; background: var(--surface);
+    border: 1px solid var(--border); margin-bottom: 8px; font-size: .83rem;
+  }
+  .exp-item .exp-desc { flex: 1; font-weight: 500; }
+  .exp-item .exp-cat { font-size: .7rem; color: var(--muted); margin-left: 8px; }
+  .exp-item .exp-amt { font-weight: 700; color: var(--danger); margin-left: 12px; }
+  .exp-item .exp-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: .9rem; margin-left: 8px; padding: 0 4px; transition: color .15s; }
+  .exp-item .exp-del:hover { color: var(--danger); }
+  .add-exp-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-top: 10px; }
+  .add-exp-form input, .add-exp-form select {
+    padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: .82rem;
+    font-family: 'Inter', sans-serif; outline: none;
+  }
+  .add-exp-form input:focus, .add-exp-form select:focus { border-color: var(--accent); }
+  .add-exp-form .ae-btn {
+    padding: 9px 14px; border-radius: 9px; border: none;
+    background: var(--accent2); color: #fff; font-weight: 700; cursor: pointer;
+    font-size: .82rem; white-space: nowrap; transition: opacity .15s;
+  }
+  .add-exp-form .ae-btn:hover { opacity: .85; }
+  .dash-section-label { font-size: .72rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 12px 22px; border-radius: 999px; font-size: .85rem; font-weight: 500;
+    z-index: 500; transition: transform .3s cubic-bezier(.34,1.56,.64,1); white-space: nowrap;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--success); }
+  .toast.error { border-color: var(--danger); }
+
+  .print-area-hidden { display: none; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* 58mm thermal receipt printer sizing */
+  @page {
+    size: 58mm auto;
+    margin: 0;
+  }
+  @media print {
+    @page { size: portrait; }
+    html, body { width: 58mm; }
+    body > *:not(#receiptPrintArea) { display: none !important; }
+    #receiptPrintArea.print-area-hidden { display: block !important; }
+    #receiptPrintArea {
+      display: block !important;
+      position: static !important;
+      width: 58mm;
+      background: #fff; color: #000;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      line-height: 1.35;
+    }
+    /* Plain text receipt — works with Generic/Text Only printer drivers,
+       which ignore CSS layout and only print raw characters in order.
+       All spacing/alignment is done with literal spaces in the JS string. */
+    .plain-receipt {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      white-space: pre;
+      margin: 0;
+      padding: 2mm;
+    }
+  }
+  /* ============================================================
+     MOBILE EXPERIENCE
+     ============================================================ */
+  .mobile-cart-fab { display: none; }
+  .mobile-cart-backdrop { display: none; }
+  .mobile-close-cart { display: none; }
+
+  @media (max-width: 820px) {
+    header { padding: 12px 16px; }
+    .logo { font-size: 1.3rem; }
+    .header-right { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .hbtn { padding: 7px 11px; font-size: .74rem; }
+
+    .pos-layout { grid-template-columns: 1fr; height: calc(100vh - 50px); }
+    .menu-panel { padding: 14px 14px 90px 14px; }
+
+    .cat-tabs { gap: 6px; margin-bottom: 16px; }
+    .cat-tab { padding: 8px 14px; font-size: .78rem; }
+
+    .menu-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .item-card { padding: 13px; }
+    .item-name { font-size: .85rem; }
+
+    /* Cart becomes a slide-up bottom sheet, hidden by default */
+    .cart-panel {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 80vh;
+      max-height: 80vh;
+      border-left: none;
+      border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      z-index: 300;
+      transform: translateY(100%);
+      transition: transform .3s cubic-bezier(.32,.72,0,1);
+      box-shadow: 0 -10px 40px rgba(0,0,0,.5);
+    }
+    .cart-panel.open { transform: translateY(0); }
+
+    .mobile-close-cart {
+      display: flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); font-size: .9rem; cursor: pointer;
+    }
+    .cart-header { display: flex; align-items: center; justify-content: space-between; }
+
+    /* Floating cart button */
+    .mobile-cart-fab {
+      display: flex; align-items: center; gap: 8px;
+      position: fixed; bottom: 18px; left: 16px; right: 16px;
+      z-index: 250;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; border: none; border-radius: 999px;
+      padding: 15px 20px; font-size: .95rem; font-weight: 700;
+      font-family: 'Syne', sans-serif;
+      justify-content: center;
+      box-shadow: 0 8px 28px rgba(124,92,252,.45);
+      cursor: pointer;
+    }
+    .mobile-cart-fab.hide { display: none; }
+
+    /* Backdrop behind the sheet */
+    .mobile-cart-backdrop {
+      position: fixed; inset: 0; z-index: 280;
+      background: rgba(0,0,0,.55);
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+    }
+    .mobile-cart-backdrop.open { display: block; opacity: 1; pointer-events: all; }
+
+    /* Modals full-width on mobile */
+    .modal { width: 94%; padding: 22px; border-radius: 16px; }
+    .dash-cards { grid-template-columns: 1fr; gap: 10px; }
+    .add-exp-form { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 420px) {
+    .menu-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .item-card { padding: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="logo"><span class="c1">CHILL</span><span class="c2">STOP</span></div>
+    <div class="logo-sub">Point of Sale</div>
+  </div>
+  <div class="header-right">
+    <button class="hbtn" onclick="promptOwner('openAddItem')" style="border-color:rgba(67,233,123,.4);color:var(--success)">➕ Add Item</button>
+    <button class="hbtn" onclick="promptOwner('openStockModal')">📦 Stocks</button>
+    <button class="hbtn" onclick="promptSettings()">⚙️ Settings</button>
+    <button class="hbtn danger" onclick="openReceiptLog()">🧾 Receipts</button>
+    <button class="hbtn" onclick="promptOwner('openDashboard')" style="border-color:rgba(124,92,252,.6);color:var(--accent)">📊 Dashboard</button>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<div class="pos-layout">
+
+  <!-- MENU PANEL -->
+  <div class="menu-panel" id="menuPanel">
+    <div class="cat-tabs" id="catTabs"></div>
+    <div id="menuContent"></div>
+  </div>
+
+  <!-- CART PANEL -->
+  <div class="cart-panel" id="cartPanel">
+    <div class="cart-header">
+      <div class="cart-title">Order <span class="cart-count" id="cartCount">0</span></div>
+      <button class="mobile-close-cart" onclick="closeMobileCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cartItems">
+      <div class="cart-empty"><div class="big">🛒</div>No items yet.<br>Tap a dish to add.</div>
+    </div>
+    <div class="cart-footer">
+      <div class="summary-row"><span>Items</span><span id="cartQtyTotal">0</span></div>
+      <div class="summary-row total"><span>TOTAL</span><span id="cartTotal">₱0.00</span></div>
+      <button class="checkout-btn" id="checkoutBtn" onclick="openCheckout()" disabled>
+        ✔ Place Order
+      </button>
+      <button class="clear-btn" onclick="clearCart()">Clear Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE FLOATING CART BUTTON -->
+<button class="mobile-cart-fab" id="mobileCartFab" onclick="openMobileCart()">
+  🛒 <span id="fabCount">0</span> · <span id="fabTotal">₱0.00</span>
+</button>
+<div class="mobile-cart-backdrop" id="mobileCartBackdrop" onclick="closeMobileCart()"></div>
+
+<!-- STOCK MODAL -->
+<div class="overlay" id="stockOverlay">
+  <div class="modal">
+    <div class="modal-title">📦 Stock Management</div>
+    <div class="modal-sub">Update available quantity per item</div>
+    <div id="stockList"></div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="saveStocks()">Save Stocks</button>
+      <button class="mbtn secondary" onclick="closeModal('stockOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS AUTH MODAL -->
+<div class="overlay" id="authOverlay">
+  <div class="modal">
+    <div class="modal-title">🔐 Owner Access</div>
+    <div class="modal-sub">Enter your password to access price settings</div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" id="authInput" placeholder="Enter password" onkeydown="if(event.key==='Enter')verifyPassword()">
+    </div>
+    <div id="authError" style="color:var(--danger);font-size:.8rem;margin-top:-8px;margin-bottom:8px;display:none">❌ Incorrect password</div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="verifyPassword()">Unlock</button>
+      <button class="mbtn secondary" onclick="closeModal('authOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRICE SETTINGS MODAL -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <div class="modal-title">⚙️ Price Settings</div>
+    <div class="modal-sub">Change item prices and stock. Owner only.</div>
+    <div id="settingsList"></div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="saveSettings()">Save Changes</button>
+      <button class="mbtn secondary" onclick="closeModal('settingsOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="overlay" id="checkoutOverlay">
+  <div class="modal">
+    <div class="modal-title">💳 Checkout</div>
+    <div class="modal-sub">Enter cash amount to compute change</div>
+    <div class="form-group">
+      <label class="form-label">Cash Tendered (₱)</label>
+      <input class="form-input" type="number" id="cashInput" placeholder="0.00" min="0" oninput="computeChange()">
+    </div>
+    <div class="summary-row" style="margin-bottom:4px"><span style="color:var(--muted)">Total Due</span><span id="coDue" style="font-weight:700">₱0.00</span></div>
+    <div class="summary-row"><span style="color:var(--muted)">Change</span><span id="coChange" style="font-weight:700;color:var(--success)">₱0.00</span></div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="confirmCheckout()">Confirm & Print Receipt</button>
+      <button class="mbtn secondary" onclick="closeModal('checkoutOverlay')">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="overlay" id="receiptOverlay">
+  <div class="modal">
+    <div class="receipt-wrap" id="receiptContent"></div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="printReceipt()">🖨️ Print</button>
+      <button class="mbtn secondary" onclick="closeModal('receiptOverlay');newOrder()">New Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT LOG MODAL -->
+<div class="overlay" id="logOverlay">
+  <div class="modal">
+    <div class="modal-title">🧾 Receipt Log</div>
+    <div class="modal-sub">All completed orders this session</div>
+    <div id="logContent" style="max-height:60vh;overflow-y:auto"></div>
+    <div class="modal-actions">
+      <button class="mbtn secondary" onclick="closeModal('logOverlay')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- SET PASSWORD MODAL -->
+<div class="overlay" id="setPwOverlay">
+  <div class="modal">
+    <div class="modal-title">🔑 Set Owner Password</div>
+    <div class="modal-sub">First-time setup: choose a password to protect price settings</div>
+    <div class="form-group">
+      <label class="form-label">New Password</label>
+      <input class="form-input" type="password" id="setPwInput" placeholder="Enter new password">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirm Password</label>
+      <input class="form-input" type="password" id="setPwConfirm" placeholder="Confirm password">
+    </div>
+    <div id="setPwError" style="color:var(--danger);font-size:.8rem;margin-top:-8px;margin-bottom:8px;display:none"></div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="savePassword()">Set Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD MODAL -->
+<div class="overlay" id="dashOverlay">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-title">📊 Income & Expense Dashboard</div>
+    <div class="modal-sub" id="dashDate"></div>
+    <div class="dash-cards">
+      <div class="dash-card income">
+        <div class="dc-label">💰 Total Income</div>
+        <div class="dc-val" id="dashIncome">₱0.00</div>
+        <div class="dc-sub" id="dashOrderCount">0 orders</div>
+      </div>
+      <div class="dash-card expense">
+        <div class="dc-label">💸 Total Expenses</div>
+        <div class="dc-val" id="dashExpense">₱0.00</div>
+        <div class="dc-sub" id="dashExpCount">0 entries</div>
+      </div>
+      <div class="dash-card profit">
+        <div class="dc-label">📈 Net Profit</div>
+        <div class="dc-val" id="dashProfit">₱0.00</div>
+        <div class="dc-sub" id="dashProfitNote">income − expenses</div>
+      </div>
+    </div>
+    <div class="dash-section-label">Expense Log</div>
+    <div class="exp-list" id="expList">
+      <div style="text-align:center;padding:24px;color:var(--muted);font-size:.85rem">No expenses recorded yet.</div>
+    </div>
+    <div class="dash-section-label">Add Expense</div>
+    <div class="add-exp-form">
+      <input type="text" id="expDesc" placeholder="Description (e.g. Supplies)">
+      <input type="number" id="expAmt" placeholder="Amount (₱)" min="0">
+      <button class="ae-btn" onclick="addExpense()">+ Add</button>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="mbtn secondary" onclick="closeModal('dashOverlay')">Close</button>
+      <button class="mbtn primary" onclick="resetDashboard()" style="background:rgba(252,92,125,.2);color:var(--danger);border:1px solid rgba(252,92,125,.3)">🗑 Reset Session</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT ITEM MODAL -->
+<div class="overlay" id="editItemOverlay">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Menu Item</div>
+    <div class="modal-sub">Update the details for this item</div>
+    <input type="hidden" id="editItemId">
+    <div class="form-group">
+      <label class="form-label">Item Name</label>
+      <input class="form-input" type="text" id="editItemName" placeholder="Item name">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-input" id="editItemCat">
+          <option value="silog">🍳 Silog Meals</option>
+          <option value="poppers">🍗 Chicken Poppers</option>
+          <option value="dimsum">🥟 Dimsum & Snacks</option>
+          <option value="bev">🥤 Beverages</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Price (₱)</label>
+        <input class="form-input" type="number" id="editItemPrice" min="0">
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <label class="form-label">Stock Qty</label>
+        <input class="form-input" type="number" id="editItemStock" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unit / Serving Note</label>
+        <input class="form-input" type="text" id="editItemPer" placeholder="e.g. 5 pcs (optional)">
+      </div>
+    </div>
+    <div id="editItemError" style="color:var(--danger);font-size:.8rem;margin-bottom:8px;display:none"></div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="confirmEditItem()">Save Changes</button>
+      <button class="mbtn secondary" onclick="closeModal('editItemOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ITEM MODAL -->
+<div class="overlay" id="addItemOverlay">
+  <div class="modal">
+    <div class="modal-title">➕ Add New Menu Item</div>
+    <div class="modal-sub">Fill in the details for the new item</div>
+    <div class="form-group">
+      <label class="form-label">Item Name</label>
+      <input class="form-input" type="text" id="newItemName" placeholder="e.g. Beef Caldereta">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-input" id="newItemCat">
+          <option value="silog">🍳 Silog Meals</option>
+          <option value="poppers">🍗 Chicken Poppers</option>
+          <option value="dimsum">🥟 Dimsum & Snacks</option>
+          <option value="bev">🥤 Beverages</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Price (₱)</label>
+        <input class="form-input" type="number" id="newItemPrice" placeholder="0" min="0">
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <label class="form-label">Stock Qty</label>
+        <input class="form-input" type="number" id="newItemStock" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unit / Serving Note</label>
+        <input class="form-input" type="text" id="newItemPer" placeholder="e.g. 5 pcs (optional)">
+      </div>
+    </div>
+    <div id="addItemError" style="color:var(--danger);font-size:.8rem;margin-bottom:8px;display:none"></div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="confirmAddItem()">Add to Menu</button>
+      <button class="mbtn secondary" onclick="closeModal('addItemOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- HIDDEN PRINT AREA -->
+<div id="receiptPrintArea" class="print-area-hidden"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const CATEGORIES = [
+  { id: 'all', label: '✨ All' },
+  { id: 'silog', label: '🍳 Silog Meals' },
+  { id: 'poppers', label: '🍗 Chicken Poppers' },
+  { id: 'dimsum', label: '🥟 Dimsum & Snacks' },
+  { id: 'bev', label: '🥤 Beverages' },
+];
+
+let ITEMS = [
+  // SILOG
+  { id: 1, name: 'Pork Sisig Silog', cat: 'silog', price: 129, per: '', stock: 20, color: '#fc5c7d' },
+  { id: 2, name: 'Beef Garlic Silog', cat: 'silog', price: 129, per: '', stock: 15, color: '#f59e0b' },
+  // POPPERS
+  { id: 3, name: 'Chicken Poppers BBQ', cat: 'poppers', price: 129, per: '', stock: 20, color: '#7c5cfc' },
+  { id: 4, name: 'Chicken Poppers Sweet Chili', cat: 'poppers', price: 129, per: '', stock: 18, color: '#ec4899' },
+  { id: 5, name: 'Chicken Poppers Teriyaki', cat: 'poppers', price: 129, per: '', stock: 16, color: '#06b6d4' },
+  // DIMSUM & SNACKS
+  { id: 6, name: 'Steamed Chicken Dumplings', cat: 'dimsum', price: 70, per: '5 pcs', stock: 30, color: '#43e97b' },
+  { id: 7, name: 'Pork Japanese Siomai', cat: 'dimsum', price: 70, per: '5 pcs', stock: 25, color: '#f472b6' },
+  { id: 8, name: 'Pork Dynamite Lumpia', cat: 'dimsum', price: 75, per: '4 pcs', stock: 20, color: '#f59e0b' },
+  { id: 9, name: 'Pork Asado Siopao', cat: 'dimsum', price: 35, per: '1 pc', stock: 40, color: '#fb923c' },
+  { id: 10, name: 'Pork Siomai (Fried)', cat: 'dimsum', price: 14, per: '1 pc', stock: 50, color: '#a78bfa' },
+  { id: 11, name: 'Pork Siomai (Steamed)', cat: 'dimsum', price: 12, per: '1 pc', stock: 50, color: '#7c5cfc' },
+  { id: 12, name: 'Vegetable Ngohiong Rolls', cat: 'dimsum', price: 16, per: '1 pc', stock: 40, color: '#34d399' },
+  { id: 13, name: 'Pork Lumpia Shanghai', cat: 'dimsum', price: 14, per: '1 pc', stock: 45, color: '#f87171' },
+  // BEVERAGES
+  { id: 14, name: 'Sparkling Soda Green Apple', cat: 'bev', price: 49, per: '', stock: 30, color: '#43e97b' },
+  { id: 15, name: 'Sparkling Soda Blueberry', cat: 'bev', price: 49, per: '', stock: 28, color: '#818cf8' },
+  { id: 16, name: 'Sparkling Soda Strawberry', cat: 'bev', price: 49, per: '', stock: 25, color: '#fb7185' },
+  { id: 17, name: 'Sparkling Soda Lemon', cat: 'bev', price: 49, per: '', stock: 22, color: '#fde047' },
+  { id: 18, name: 'Shake w/ Pearl Strawberry', cat: 'bev', price: 50, per: '', stock: 20, color: '#f472b6' },
+  { id: 19, name: 'Shake w/ Pearl Choco Kisses', cat: 'bev', price: 50, per: '', stock: 18, color: '#92400e' },
+  { id: 20, name: 'Shake w/ Pearl Cookies', cat: 'bev', price: 50, per: '', stock: 15, color: '#6b7280' },
+  { id: 21, name: 'Coca Cola', cat: 'bev', price: 35, per: '', stock: 30, color: '#e63946' },
+  { id: 22, name: 'Royal', cat: 'bev', price: 35, per: '', stock: 30, color: '#f77f00' },
+  { id: 23, name: 'Sprite', cat: 'bev', price: 35, per: '', stock: 30, color: '#2dc653' },
+  { id: 24, name: 'Mountain Dew', cat: 'bev', price: 35, per: '', stock: 30, color: '#b5e61d' },
+  { id: 25, name: 'Pepsi', cat: 'bev', price: 35, per: '', stock: 30, color: '#4361ee' },
+  { id: 26, name: 'Water', cat: 'bev', price: 20, per: '', stock: 50, color: '#90e0ef' },
+];
+
+let cart = {};
+let receipts = [];
+let orderCounter = 1;
+let expenses = [];
+let activeCategory = 'all';
+const OWNER_PW_KEY  = 'chillstop_pw';
+const RECEIPTS_KEY  = 'chillstop_receipts';
+const EXPENSES_KEY  = 'chillstop_expenses';
+const ITEMS_KEY     = 'chillstop_items';
+const ORDER_NUM_KEY  = 'chillstop_order_num';
+
+// ============================================================
+// PERSISTENCE HELPERS
+// ============================================================
+function saveAll() {
+  localStorage.setItem(RECEIPTS_KEY, JSON.stringify(receipts));
+  localStorage.setItem(EXPENSES_KEY, JSON.stringify(expenses));
+  // Save full item list so custom-added items survive reload
+  localStorage.setItem(ITEMS_KEY, JSON.stringify(ITEMS));
+}
+
+function loadAll() {
+  try { receipts = JSON.parse(localStorage.getItem(RECEIPTS_KEY)) || []; } catch { receipts = []; }
+  orderCounter = parseInt(localStorage.getItem(ORDER_NUM_KEY)) || 1;
+  try { expenses = JSON.parse(localStorage.getItem(EXPENSES_KEY)) || []; } catch { expenses = []; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(ITEMS_KEY));
+    if (saved && saved.length) {
+      // Restore prices & stocks for built-in items
+      saved.forEach(s => {
+        const item = ITEMS.find(i => i.id === s.id);
+        if (item) { item.price = s.price; item.stock = s.stock; }
+      });
+      // Restore any custom-added items not in the default list
+      saved.forEach(s => {
+        if (!ITEMS.find(i => i.id === s.id)) ITEMS.push(s);
+      });
+    }
+  } catch {}
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  loadAll();
+  renderCatTabs();
+  renderMenu();
+  renderCart();
+  if (!localStorage.getItem(OWNER_PW_KEY)) {
+    openModal('setPwOverlay');
+  }
+}
+
+// ============================================================
+// CATEGORY TABS
+// ============================================================
+function renderCatTabs() {
+  const el = document.getElementById('catTabs');
+  el.innerHTML = CATEGORIES.map(c =>
+    `<button class="cat-tab ${c.id===activeCategory?'active':''}" onclick="setCategory('${c.id}')">${c.label}</button>`
+  ).join('');
+}
+function setCategory(id) {
+  activeCategory = id;
+  renderCatTabs();
+  renderMenu();
+}
+
+// ============================================================
+// MENU
+// ============================================================
+function renderMenu() {
+  const el = document.getElementById('menuContent');
+  const cats = activeCategory === 'all'
+    ? CATEGORIES.filter(c=>c.id!=='all')
+    : CATEGORIES.filter(c=>c.id===activeCategory);
+
+  el.innerHTML = cats.map(cat => {
+    const items = ITEMS.filter(i => i.cat === cat.id);
+    if (!items.length) return '';
+    return `<div class="section-label">${cat.label}</div>
+    <div class="menu-grid">${items.map(itemCard).join('')}</div>`;
+  }).join('');
+}
+
+function itemCard(item) {
+  const s = item.stock;
+  const badge = s <= 0 ? `<span class="item-stock-badge badge-out">OUT</span>`
+    : s <= 5 ? `<span class="item-stock-badge badge-low">LOW: ${s}</span>`
+    : `<span class="item-stock-badge badge-ok">${s} left</span>`;
+  const oos = s <= 0 ? 'out-of-stock' : '';
+  return `<div class="item-card ${oos}" onclick="addToCart(${item.id})">
+    <div class="glow" style="background:${item.color}"></div>
+    <div class="item-name">${item.name}</div>
+    <div class="item-meta">${item.per || 'per serving'}</div>
+    <div class="item-footer">
+      <div>
+        <div class="item-price">₱${item.price}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${badge}
+        <button class="add-btn" onclick="event.stopPropagation();addToCart(${item.id})">+</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// CART
+// ============================================================
+function addToCart(id) {
+  const item = ITEMS.find(i=>i.id===id);
+  if (!item || item.stock <= 0) return;
+  const curQty = cart[id] || 0;
+  if (curQty >= item.stock) { showToast('❌ Not enough stock!', 'error'); return; }
+  cart[id] = curQty + 1;
+  renderCart();
+  renderMenu();
+  showToast(`✅ ${item.name} added`, 'success');
+}
+
+function changeQty(id, delta) {
+  const cur = cart[id] || 0;
+  const newQ = cur + delta;
+  if (newQ <= 0) { delete cart[id]; }
+  else {
+    const item = ITEMS.find(i=>i.id===id);
+    if (newQ > item.stock) { showToast('❌ Not enough stock!', 'error'); return; }
+    cart[id] = newQ;
+  }
+  renderCart();
+}
+
+function clearCart() {
+  cart = {};
+  renderCart();
+}
+
+function renderCart() {
+  const el = document.getElementById('cartItems');
+  const ids = Object.keys(cart);
+  if (!ids.length) {
+    el.innerHTML = `<div class="cart-empty"><div class="big">🛒</div>No items yet.<br>Tap a dish to add.</div>`;
+    document.getElementById('cartCount').textContent = '0';
+    document.getElementById('cartQtyTotal').textContent = '0';
+    document.getElementById('cartTotal').textContent = '₱0.00';
+    document.getElementById('checkoutBtn').disabled = true;
+    updateMobileFab(0, 0);
+    return;
+  }
+  let totalAmt = 0, totalQty = 0;
+  el.innerHTML = ids.map(id => {
+    const item = ITEMS.find(i=>i.id==id);
+    const qty = cart[id];
+    const sub = item.price * qty;
+    totalAmt += sub; totalQty += qty;
+    return `<div class="cart-item">
+      <div class="ci-info">
+        <div class="ci-name">${item.name}</div>
+        <div class="ci-unit">₱${item.price} ${item.per?'/ '+item.per:''}</div>
+      </div>
+      <div class="ci-ctrl">
+        <button class="qty-btn del" onclick="changeQty(${id},-1)">−</button>
+        <span class="qty-num">${qty}</span>
+        <button class="qty-btn" onclick="changeQty(${id},1)">+</button>
+      </div>
+      <div class="ci-total">₱${sub.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('cartCount').textContent = ids.length;
+  document.getElementById('cartQtyTotal').textContent = totalQty;
+  document.getElementById('cartTotal').textContent = `₱${totalAmt.toFixed(2)}`;
+  document.getElementById('checkoutBtn').disabled = false;
+  updateMobileFab(totalQty, totalAmt);
+}
+
+// ============================================================
+// MOBILE CART SHEET
+// ============================================================
+function updateMobileFab(qty, amt) {
+  const fab = document.getElementById('mobileCartFab');
+  if (!fab) return;
+  document.getElementById('fabCount').textContent = qty;
+  document.getElementById('fabTotal').textContent = `₱${amt.toFixed(2)}`;
+  fab.classList.toggle('hide', qty === 0);
+}
+function openMobileCart() {
+  document.getElementById('cartPanel').classList.add('open');
+  document.getElementById('mobileCartBackdrop').classList.add('open');
+}
+function closeMobileCart() {
+  document.getElementById('cartPanel').classList.remove('open');
+  document.getElementById('mobileCartBackdrop').classList.remove('open');
+}
+
+function getCartTotal() {
+  return Object.keys(cart).reduce((s, id) => {
+    const item = ITEMS.find(i=>i.id==id);
+    return s + item.price * cart[id];
+  }, 0);
+}
+
+// ============================================================
+// CHECKOUT
+// ============================================================
+function openCheckout() {
+  document.getElementById('cashInput').value = '';
+  document.getElementById('coDue').textContent = `₱${getCartTotal().toFixed(2)}`;
+  document.getElementById('coChange').textContent = '₱0.00';
+  openModal('checkoutOverlay');
+}
+function computeChange() {
+  const cash = parseFloat(document.getElementById('cashInput').value) || 0;
+  const total = getCartTotal();
+  const change = cash - total;
+  document.getElementById('coChange').textContent = change >= 0 ? `₱${change.toFixed(2)}` : '—';
+  document.getElementById('coChange').style.color = change >= 0 ? 'var(--success)' : 'var(--danger)';
+}
+function confirmCheckout() {
+  const cash = parseFloat(document.getElementById('cashInput').value) || 0;
+  const total = getCartTotal();
+  if (cash < total) { showToast('❌ Cash is less than total!', 'error'); return; }
+  // Deduct stock
+  Object.keys(cart).forEach(id => {
+    const item = ITEMS.find(i=>i.id==id);
+    item.stock -= cart[id];
+    if (item.stock < 0) item.stock = 0;
+  });
+  // Build receipt
+  const receipt = {
+    id: Date.now(),
+    orderNum: orderCounter,
+    date: new Date().toLocaleString('en-PH'),
+    items: Object.keys(cart).map(id => {
+      const item = ITEMS.find(i=>i.id==id);
+      return { name: item.name, qty: cart[id], price: item.price, sub: item.price*cart[id] };
+    }),
+    total,
+    cash,
+    change: cash - total
+  };
+  receipts.push(receipt);
+  orderCounter++;
+  closeMobileCart();
+  localStorage.setItem(ORDER_NUM_KEY, orderCounter);
+  saveAll();
+  closeModal('checkoutOverlay');
+  showReceipt(receipt);
+  renderMenu();
+}
+
+// ============================================================
+// RECEIPT
+// ============================================================
+function padRight(str, len) {
+  str = String(str);
+  return str.length >= len ? str.slice(0, len) : str + ' '.repeat(len - str.length);
+}
+function padLeft(str, len) {
+  str = String(str);
+  return str.length >= len ? str.slice(0, len) : ' '.repeat(len - str.length) + str;
+}
+function centerText(str, width) {
+  str = String(str);
+  if (str.length >= width) return str.slice(0, width);
+  const totalPad = width - str.length;
+  const left = Math.floor(totalPad / 2);
+  return ' '.repeat(left) + str + ' '.repeat(totalPad - left);
+}
+
+function buildPlainReceipt(r) {
+  const W = 32; // character width for 58mm thermal printer in plain text mode
+  const orderLabel = 'Order #' + String(r.orderNum).padStart(4, '0');
+  const line = '-'.repeat(W);
+  const dline = '='.repeat(W);
+  let out = '';
+
+  out += centerText('CHILLSTOP', W) + '\n';
+  out += centerText('Food & Beverage Stall', W) + '\n';
+  out += centerText('Point of Sale Receipt', W) + '\n';
+  out += '\n';
+  out += centerText(orderLabel, W) + '\n';
+  out += centerText(r.date, W) + '\n';
+  out += line + '\n';
+
+  r.items.forEach((i, idx) => {
+    // Item name line (number + name)
+    out += padRight(`${idx+1}. ${i.name}`, W) + '\n';
+    // Qty x Price = Amt, right-aligned amount
+    const qtyPrice = `   ${i.qty} x P${i.price.toFixed(2)}`;
+    const amt = `P${i.sub.toFixed(2)}`;
+    const gap = W - qtyPrice.length - amt.length;
+    out += qtyPrice + (gap > 0 ? ' '.repeat(gap) : ' ') + amt + '\n';
+  });
+
+  out += line + '\n';
+  const totalQty = r.items.reduce((s,i) => s + i.qty, 0);
+  out += padRight(`Subtotal (${totalQty} pcs)`, W - 10) + padLeft('P'+r.total.toFixed(2), 10) + '\n';
+  out += dline + '\n';
+  out += padRight('TOTAL', W - 10) + padLeft('P'+r.total.toFixed(2), 10) + '\n';
+  out += dline + '\n';
+  out += padRight('Cash', W - 10) + padLeft('P'+r.cash.toFixed(2), 10) + '\n';
+  out += padRight('Change', W - 10) + padLeft('P'+r.change.toFixed(2), 10) + '\n';
+  out += '\n';
+  out += centerText('Thank You', W) + '\n';
+  out += centerText('Please come again!', W) + '\n';
+
+  return out;
+}
+
+function showReceipt(r) {
+  const orderLabel = 'Order #' + String(r.orderNum).padStart(4, '0');
+  const totalQty = r.items.reduce((s,i) => s + i.qty, 0);
+  const plainText = buildPlainReceipt(r);
+
+  // ── Plain text receipt for printing (works with Generic/Text Only driver) ──
+  document.getElementById('receiptPrintArea').innerHTML =
+    '<pre class="plain-receipt">' + plainText.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</pre>';
+
+  // ── Modal display ──
+  document.getElementById('receiptContent').innerHTML = `
+    <div class="receipt-header">
+      <h2>CHILLSTOP</h2>
+      <p>${r.date}</p>
+      <p style="margin-top:4px;color:var(--muted);font-weight:700">${orderLabel}</p>
+    </div>
+    <table class="receipt-table">
+      <tr><th>Item</th><th>Qty</th><th>Price</th></tr>
+      ${r.items.map(i=>`<tr><td>${i.name}</td><td>${i.qty}</td><td>₱${i.sub.toFixed(2)}</td></tr>`).join('')}
+    </table>
+    <div class="receipt-total"><span>TOTAL</span><span>₱${r.total.toFixed(2)}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:.85rem">
+      <span style="color:var(--muted)">Cash</span><span>₱${r.cash.toFixed(2)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:.85rem">
+      <span style="color:var(--muted)">Change</span><span style="color:var(--success)">₱${r.change.toFixed(2)}</span>
+    </div>
+    <div class="receipt-footer">Thank you! Visit us again 💜</div>
+  `;
+  openModal('receiptOverlay');
+}
+
+function printReceipt() {
+  // The print stylesheet always forces #receiptPrintArea visible during printing,
+  // and hides everything else — no JS toggling needed, avoids timing issues.
+  window.print();
+}
+
+function newOrder() {
+  cart = {};
+  renderCart();
+}
+
+function openReceiptLog() {
+  const el = document.getElementById('logContent');
+  if (!receipts.length) {
+    el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">No completed orders yet.</div>`;
+  } else {
+    el.innerHTML = receipts.slice().reverse().map(r => `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <span style="font-weight:700;font-family:'Syne',sans-serif">Order #${String(r.orderNum||'?').padStart(4,'0')}</span>
+          <span style="font-size:.75rem;color:var(--muted)">${r.date}</span>
+        </div>
+        ${r.items.map(i=>`<div style="font-size:.82rem;display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)"><span>${i.name} x${i.qty}</span><span>₱${i.sub.toFixed(2)}</span></div>`).join('')}
+        <div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px;font-family:'Syne',sans-serif"><span>TOTAL</span><span>₱${r.total.toFixed(2)}</span></div>
+      </div>
+    `).join('');
+  }
+  openModal('logOverlay');
+}
+
+// ============================================================
+// STOCK MODAL
+// ============================================================
+function openStockModal() {
+  document.getElementById('stockList').innerHTML = ITEMS.map(item => `
+    <div class="settings-item">
+      <div class="si-top">
+        <div class="si-name">${item.name}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="item-stock-badge ${item.stock<=0?'badge-out':item.stock<=5?'badge-low':'badge-ok'}">${item.stock<=0?'OUT':item.stock+' left'}</span>
+          <button class="icon-btn edit-btn" onclick="openEditItem(${item.id})" title="Edit item">✏️</button>
+          <button class="icon-btn del-btn" onclick="confirmDeleteItem(${item.id})" title="Delete item">🗑</button>
+        </div>
+      </div>
+      <div class="si-row">
+        <div class="si-field">
+          <label>Stock Qty</label>
+          <input type="number" min="0" value="${item.stock}" id="st_${item.id}">
+        </div>
+      </div>
+    </div>
+  `).join('');
+  openModal('stockOverlay');
+}
+function saveStocks() {
+  ITEMS.forEach(item => {
+    const el = document.getElementById(`st_${item.id}`);
+    if (el) { const v = parseInt(el.value); item.stock = isNaN(v)?item.stock:Math.max(0,v); }
+  });
+  saveAll();
+  renderMenu();
+  closeModal('stockOverlay');
+  showToast('✅ Stocks updated!', 'success');
+}
+
+// ============================================================
+// PRICE SETTINGS (password protected)
+// ============================================================
+// Destination for after auth (stocks | settings | dashboard)
+let _pendingAction = 'openSettingsModal';
+
+function promptOwner(action) {
+  const pw = localStorage.getItem(OWNER_PW_KEY);
+  if (!pw) { openModal('setPwOverlay'); return; }
+  _pendingAction = action;
+  document.getElementById('authInput').value = '';
+  document.getElementById('authError').style.display = 'none';
+  openModal('authOverlay');
+}
+
+function promptSettings() {
+  promptOwner('openSettingsModal');
+}
+
+function verifyPassword() {
+  const pw = localStorage.getItem(OWNER_PW_KEY);
+  const entered = document.getElementById('authInput').value;
+  if (entered === pw) {
+    closeModal('authOverlay');
+    if (_pendingAction === 'openSettingsModal') openSettingsModal();
+    else if (_pendingAction === 'openStockModal') openStockModal();
+    else if (_pendingAction === 'openDashboard') openDashboard();
+    else if (_pendingAction === 'openAddItem') openAddItem();
+
+  } else {
+    document.getElementById('authError').style.display = 'block';
+    document.getElementById('authInput').value = '';
+  }
+}
+function openSettingsModal() {
+  document.getElementById('settingsList').innerHTML = ITEMS.map(item => `
+    <div class="settings-item">
+      <div class="si-name" style="margin-bottom:10px">${item.name}</div>
+      <div class="si-row">
+        <div class="si-field">
+          <label>Price (₱)</label>
+          <input type="number" min="0" value="${item.price}" id="pr_${item.id}">
+        </div>
+        <div class="si-field">
+          <label>Stock Qty</label>
+          <input type="number" min="0" value="${item.stock}" id="sk_${item.id}">
+        </div>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="settings-item" style="margin-top:16px">
+      <div class="si-name" style="margin-bottom:10px">🔑 Change Owner Password</div>
+      <div class="si-row">
+        <div class="si-field">
+          <label>New Password</label>
+          <input type="password" id="newPwField" placeholder="Leave blank to keep">
+        </div>
+      </div>
+    </div>
+  `;
+  openModal('settingsOverlay');
+}
+function saveSettings() {
+  ITEMS.forEach(item => {
+    const pr = document.getElementById(`pr_${item.id}`);
+    const sk = document.getElementById(`sk_${item.id}`);
+    if (pr) { const v = parseFloat(pr.value); if (!isNaN(v)&&v>=0) item.price = v; }
+    if (sk) { const v = parseInt(sk.value); if (!isNaN(v)&&v>=0) item.stock = v; }
+  });
+  const newPw = document.getElementById('newPwField').value.trim();
+  if (newPw) { localStorage.setItem(OWNER_PW_KEY, newPw); showToast('🔑 Password updated!', 'success'); }
+  saveAll();
+  renderMenu();
+  renderCart();
+  closeModal('settingsOverlay');
+  showToast('✅ Settings saved!', 'success');
+}
+
+// ============================================================
+// SET PASSWORD (first time)
+// ============================================================
+function savePassword() {
+  const pw = document.getElementById('setPwInput').value;
+  const cf = document.getElementById('setPwConfirm').value;
+  const err = document.getElementById('setPwError');
+  if (!pw) { err.textContent = 'Password cannot be empty'; err.style.display='block'; return; }
+  if (pw !== cf) { err.textContent = 'Passwords do not match'; err.style.display='block'; return; }
+  localStorage.setItem(OWNER_PW_KEY, pw);
+  closeModal('setPwOverlay');
+  showToast('✅ Password set! Welcome, Owner.', 'success');
+}
+
+// ============================================================
+// MODAL HELPERS
+// ============================================================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+// Close on overlay click
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimeout;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============================================================
+// DASHBOARD — INCOME & EXPENSES
+// ============================================================
+
+function getTotalIncome() {
+  return receipts.reduce((s, r) => s + r.total, 0);
+}
+function getTotalExpenses() {
+  return expenses.reduce((s, e) => s + e.amt, 0);
+}
+
+function openDashboard() {
+  renderDashboard();
+  openModal('dashOverlay');
+}
+
+function renderDashboard() {
+  const income = getTotalIncome();
+  const exp = getTotalExpenses();
+  const profit = income - exp;
+
+  document.getElementById('dashDate').textContent = `Session started · ${new Date().toLocaleDateString('en-PH', {weekday:'long', year:'numeric', month:'long', day:'numeric'})}`;
+  document.getElementById('dashIncome').textContent = `₱${income.toFixed(2)}`;
+  document.getElementById('dashOrderCount').textContent = `${receipts.length} order${receipts.length!==1?'s':''}`;
+  document.getElementById('dashExpense').textContent = `₱${exp.toFixed(2)}`;
+  document.getElementById('dashExpCount').textContent = `${expenses.length} entr${expenses.length!==1?'ies':'y'}`;
+  document.getElementById('dashProfit').textContent = `₱${profit.toFixed(2)}`;
+  document.getElementById('dashProfit').style.color = profit >= 0 ? 'var(--accent)' : 'var(--danger)';
+  document.getElementById('dashProfitNote').textContent = profit >= 0 ? '▲ In the green!' : '▼ More than income';
+
+  const el = document.getElementById('expList');
+  if (!expenses.length) {
+    el.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);font-size:.85rem">No expenses recorded yet.</div>`;
+    return;
+  }
+  el.innerHTML = expenses.slice().reverse().map(e => `
+    <div class="exp-item">
+      <span class="exp-desc">${e.desc}</span>
+      <span class="exp-cat">${e.date}</span>
+      <span class="exp-amt">−₱${e.amt.toFixed(2)}</span>
+      <button class="exp-del" onclick="deleteExpense(${e.id})" title="Remove">✕</button>
+    </div>
+  `).join('');
+}
+
+function addExpense() {
+  const desc = document.getElementById('expDesc').value.trim();
+  const amt = parseFloat(document.getElementById('expAmt').value);
+  if (!desc) { showToast('❌ Enter a description', 'error'); return; }
+  if (isNaN(amt) || amt <= 0) { showToast('❌ Enter a valid amount', 'error'); return; }
+  expenses.push({ id: Date.now(), desc, amt, date: new Date().toLocaleTimeString('en-PH', {hour:'2-digit', minute:'2-digit'}) });
+  document.getElementById('expDesc').value = '';
+  document.getElementById('expAmt').value = '';
+  saveAll();
+  renderDashboard();
+  showToast('✅ Expense added', 'success');
+}
+
+function deleteExpense(id) {
+  expenses = expenses.filter(e => e.id !== id);
+  saveAll();
+  renderDashboard();
+  showToast('🗑 Expense removed');
+}
+
+function resetDashboard() {
+  if (!confirm('Reset all income and expense data for this session?')) return;
+  receipts = [];
+  expenses = [];
+  orderCounter = 1;
+  localStorage.setItem(ORDER_NUM_KEY, 1);
+  saveAll();
+  renderDashboard();
+  showToast('🔄 Session data reset');
+}
+
+// ============================================================
+// EDIT ITEM
+// ============================================================
+function openEditItem(id) {
+  const item = ITEMS.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('editItemId').value    = id;
+  document.getElementById('editItemName').value  = item.name;
+  document.getElementById('editItemCat').value   = item.cat;
+  document.getElementById('editItemPrice').value = item.price;
+  document.getElementById('editItemStock').value = item.stock;
+  document.getElementById('editItemPer').value   = item.per || '';
+  document.getElementById('editItemError').style.display = 'none';
+  openModal('editItemOverlay');
+}
+
+function confirmEditItem() {
+  const id    = parseInt(document.getElementById('editItemId').value);
+  const name  = document.getElementById('editItemName').value.trim();
+  const price = parseFloat(document.getElementById('editItemPrice').value);
+  const stock = parseInt(document.getElementById('editItemStock').value);
+  const cat   = document.getElementById('editItemCat').value;
+  const per   = document.getElementById('editItemPer').value.trim();
+  const err   = document.getElementById('editItemError');
+
+  if (!name)                 { err.textContent = 'Please enter an item name.'; err.style.display='block'; return; }
+  if (isNaN(price)||price<0) { err.textContent = 'Please enter a valid price.'; err.style.display='block'; return; }
+  if (isNaN(stock)||stock<0) { err.textContent = 'Please enter a valid stock quantity.'; err.style.display='block'; return; }
+
+  const item = ITEMS.find(i => i.id === id);
+  if (!item) return;
+  item.name = name; item.cat = cat; item.price = price; item.stock = stock; item.per = per;
+  saveAll();
+  closeModal('editItemOverlay');
+  renderMenu();
+  openStockModal();
+  showToast(`✅ "${name}" updated!`, 'success');
+}
+
+// ============================================================
+// DELETE ITEM
+// ============================================================
+function confirmDeleteItem(id) {
+  const item = ITEMS.find(i => i.id === id);
+  if (!item) return;
+  if (!confirm(`Delete "${item.name}" from the menu? This cannot be undone.`)) return;
+  const idx = ITEMS.indexOf(item);
+  ITEMS.splice(idx, 1);
+  // Remove from cart if present
+  delete cart[id];
+  saveAll();
+  renderMenu();
+  renderCart();
+  showToast(`🗑 "${item.name}" removed from menu`);
+  // Refresh stock modal if it was open
+  openStockModal();
+}
+
+// ============================================================
+// ADD NEW ITEM
+// ============================================================
+const ITEM_COLORS = ['#fc5c7d','#f59e0b','#7c5cfc','#ec4899','#06b6d4','#43e97b','#f472b6','#fb923c','#a78bfa','#34d399','#f87171','#818cf8','#fde047','#2dc653','#e63946','#90e0ef'];
+
+function openAddItem() {
+  document.getElementById('newItemName').value = '';
+  document.getElementById('newItemPrice').value = '';
+  document.getElementById('newItemStock').value = '';
+  document.getElementById('newItemPer').value = '';
+  document.getElementById('newItemCat').value = 'silog';
+  document.getElementById('addItemError').style.display = 'none';
+  openModal('addItemOverlay');
+}
+
+function confirmAddItem() {
+  const name  = document.getElementById('newItemName').value.trim();
+  const price = parseFloat(document.getElementById('newItemPrice').value);
+  const stock = parseInt(document.getElementById('newItemStock').value);
+  const cat   = document.getElementById('newItemCat').value;
+  const per   = document.getElementById('newItemPer').value.trim();
+  const err   = document.getElementById('addItemError');
+
+  if (!name)            { err.textContent = 'Please enter an item name.'; err.style.display='block'; return; }
+  if (isNaN(price)||price<0) { err.textContent = 'Please enter a valid price.'; err.style.display='block'; return; }
+  if (isNaN(stock)||stock<0) { err.textContent = 'Please enter a valid stock quantity.'; err.style.display='block'; return; }
+
+  const newId = Math.max(...ITEMS.map(i=>i.id)) + 1;
+  const color = ITEM_COLORS[newId % ITEM_COLORS.length];
+  ITEMS.push({ id: newId, name, cat, price, per, stock, color });
+  saveAll();
+  closeModal('addItemOverlay');
+  setCategory(cat);
+  showToast(`✅ "${name}" added to menu!`, 'success');
+}
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>
